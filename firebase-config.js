@@ -45,6 +45,7 @@ export async function submitCertificateRequest(data) {
       birthPlace: data.birthPlace,
       birthDate: data.birthDate,
       gender: data.gender,
+      nationality: data.nationality,
       status: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
