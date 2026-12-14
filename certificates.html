@@ -369,8 +369,10 @@ background: rgba(15,91,183,0.08);
 <!-- الجنسية -->
 <div class="form-group">
 <label for="nationality">الجنسية </label>
-<input type="text" id="nationality" name="nationality" required placeholder="مثال: يمني أو سعودي" autocomplete="country-name">
-<span class="input-hint">اكتب الجنسية كما تظهر في الوثيقة الرسمية</span>
+<select id="nationality" name="nationality" required autocomplete="country-name">
+<option value="">-- اختر الدولة / الجنسية --</option>
+</select>
+<span class="input-hint">اختر الدولة؛ ستُكتب الجنسية بالعربية بصيغة مناسبة للجنس المحدد</span>
 </div>
 
 <!-- الأزرار -->
@@ -387,6 +389,15 @@ background: rgba(15,91,183,0.08);
 
 <script type="module">
 	import { submitCertificateRequest, submitOfferRequest } from './firebase-config.js'; 
+	import { NATIONALITIES } from './nationalities.js';
+
+const nationalityField = document.getElementById('nationality');
+NATIONALITIES.forEach((item) => {
+    const option = document.createElement('option');
+    option.value = item.code;
+    option.textContent = `${item.countryAr} (${item.countryEn}) — ${item.maleAr} / ${item.femaleAr}`;
+    nationalityField.appendChild(option);
+});
 
 function clearValidationState(input, errorHint) {
     input.classList.remove('invalid');
@@ -608,13 +619,16 @@ async function handleCertificateSubmit(event) {
     const birthPlace = document.getElementById('birthPlace').value.trim();
     const birthDate = document.getElementById('birthDate').value;
     const gender = document.getElementById('gender').value;
-    const nationality = document.getElementById('nationality').value.trim();
+    const nationalityCode = nationalityField.value;
+    const nationalityEntry = NATIONALITIES.find((item) => item.code === nationalityCode);
 
-    if (!nationality) {
-        alert('يرجى كتابة جنسية الطالب');
-        document.getElementById('nationality').focus();
+    if (!nationalityEntry) {
+        alert('يرجى اختيار جنسية الطالب');
+        nationalityField.focus();
         return;
     }
+    const nationality = gender === 'female' ? nationalityEntry.femaleAr : nationalityEntry.maleAr;
+    const nationalityEn = nationalityEntry.nationalityEn;
     
     if (!/^\+967(70|71|73|77|78)\d{7}$/.test(phone)) {
         validatePhoneNumber(phoneInput);
@@ -654,11 +668,13 @@ async function handleCertificateSubmit(event) {
                 birthPlace,
                 birthDate,
                 gender,
-                nationality
+                nationality,
+                nationalityCode,
+                nationalityEn
             });
 
             // إرسال نسخة إلى الواتساب كرسالة تأكيدية
-            const whatsappMessage = `طلب شهادة جديد\nالدورة: ${courseName}\nالاسم (عربي): ${fullNameAr}\nالاسم (إنجليزي): ${fullNameEn}\nالهاتف: ${phone}\nمحل الميلاد: ${birthPlace}\nسنة الميلاد: ${birthDate}\nالجنس: ${gender}\nالجنسية: ${nationality}`;
+            const whatsappMessage = `طلب شهادة جديد\nالدورة: ${courseName}\nالاسم (عربي): ${fullNameAr}\nالاسم (إنجليزي): ${fullNameEn}\nالهاتف: ${phone}\nمحل الميلاد: ${birthPlace}\nسنة الميلاد: ${birthDate}\nالجنس: ${gender}\nالجنسية: ${nationality} الجنسية\nNationality: ${nationalityEn}`;
             const whatsappUrl = `https://wa.me/967778005033?text=${encodeURIComponent(whatsappMessage)}`;
             window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
         
